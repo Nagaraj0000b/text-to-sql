@@ -276,7 +276,15 @@ def main(argv: list[str] | None = None) -> int:
         questions = questions[: args.limit]
 
     checkpoint = load_checkpoint()
-    schema_text = build_schema_text(TAXI_SCHEMA)
+    # Schema comes from the live database (whatever DATABASE_URL points at),
+    # falling back to the static taxi fixture only if introspection fails.
+    try:
+        from app.schema_context import introspect
+
+        tables = introspect(database_url)
+        schema_text = build_schema_text(tables) if tables else build_schema_text(TAXI_SCHEMA)
+    except Exception:  # noqa: BLE001
+        schema_text = build_schema_text(TAXI_SCHEMA)
     llm = LLMClient(base_url, api_key, model)
 
     results: list[QuestionResult] = []

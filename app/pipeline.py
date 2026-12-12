@@ -52,6 +52,24 @@ logger = logging.getLogger(__name__)
 MAX_CLARIFICATION_ROUNDS = 2
 
 
+def _live_schema_text(db_url: str | None) -> str:
+    """Build prompt schema text by introspecting the live database.
+
+    Falls back to the static NYC-taxi fixture when no DATABASE_URL is set or
+    introspection fails, so the pipeline never hard-fails on schema discovery.
+    """
+    if db_url and db_url.strip():
+        try:
+            from app.schema_context import build_schema_text, introspect
+
+            tables = introspect(db_url)
+            if tables:
+                return build_schema_text(tables)
+        except Exception:
+            logger.warning("Live schema introspection failed; using static fixture", exc_info=True)
+    return default_schema_text()
+
+
 def get_llm_client() -> LLMClient | None:
     """Create an :class:`LLMClient` from settings if ``LLM_BASE_URL`` is configured.
 
@@ -227,7 +245,13 @@ async def process_message(
             yield {"type": "done"}
             return
 
-        effective_schema = schema_text if schema_text is not None else default_schema_text()
+        effective_schema = (
+            schema_text
+            if schema_text is not None
+            else _live_schema_text(
+                database_url if database_url is not None else get_settings().DATABASE_URL
+            )
+        )
         try:
             raw_sql = await asyncio.to_thread(
                 generate_sql,
