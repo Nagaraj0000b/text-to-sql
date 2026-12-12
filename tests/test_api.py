@@ -80,7 +80,9 @@ def isolated_env_and_db(tmp_path, monkeypatch):
     main_mod._session_locks.clear()
 
     for var in ("DATABASE_URL", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
-        monkeypatch.delenv(var, raising=False)
+        # setenv "" rather than delenv: pydantic-settings also reads the repo
+        # .env file, and empty env vars take precedence over it.
+        monkeypatch.setenv(var, "")
     get_settings.cache_clear()
     yield
     main_mod._session_locks.clear()

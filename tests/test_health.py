@@ -15,9 +15,13 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
-    """Ensure no ambient env/.env leaks into settings during tests."""
+    """Ensure no ambient env/.env leaks into settings during tests.
+
+    Set to empty strings rather than deleting: pydantic-settings also reads
+    the repo .env file, and real env vars take precedence over it.
+    """
     for var in ("DATABASE_URL", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
-        monkeypatch.delenv(var, raising=False)
+        monkeypatch.setenv(var, "")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
