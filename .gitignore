@@ -25,7 +25,9 @@ env/
 .DS_Store
 Thumbs.db
 
-# Data / logs (uncomment if needed)
+# Data / logs
+data/
+*.log
 # *.db
 # *.sqlite3
 # logs/

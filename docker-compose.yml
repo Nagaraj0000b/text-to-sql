@@ -1,10 +1,26 @@
 services:
   db:
     image: postgres:16-alpine
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - checkpoint_completion_target=0.9
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-text2sql}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-text2sql}
       POSTGRES_DB: ${POSTGRES_DB:-text2sql}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -13,6 +29,27 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+
+  loader:
+    build: .
+    profiles: ["loader"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-text2sql}:${POSTGRES_PASSWORD:-text2sql}@db:5432/${POSTGRES_DB:-text2sql}
+      TAXI_MONTHS: ${TAXI_MONTHS:-2024-01..2024-06}
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - taxidata:/app/data
+    command:
+      - python
+      - scripts/load_taxi.py
+      - --months
+      - ${TAXI_MONTHS:-2024-01..2024-06}
+      - --data-dir
+      - /app/data
+    restart: "no"
 
   app:
     build: .
@@ -30,3 +67,4 @@ services:
 
 volumes:
   pgdata:
+  taxidata:
