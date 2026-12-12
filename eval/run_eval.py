@@ -248,6 +248,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reset", action="store_true", help="clear checkpoint first")
     parser.add_argument("--limit", type=int, default=None, help="only run first N questions")
+    parser.add_argument(
+        "--ids",
+        default=None,
+        help="comma-separated question ids to (re)run, e.g. --ids 31,34,35; "
+        "stale checkpoint entries for those ids are discarded",
+    )
     args = parser.parse_args(argv)
 
     # Load repo .env if present (real env vars still take precedence).
@@ -272,10 +278,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     questions = load_questions()
+    if args.ids:
+        wanted = {int(x) for x in args.ids.split(",") if x.strip()}
+        questions = [q for q in questions if q["id"] in wanted]
     if args.limit:
         questions = questions[: args.limit]
 
     checkpoint = load_checkpoint()
+    if args.ids:
+        for qid in wanted:  # noqa: F821 — defined above when --ids is set
+            checkpoint.pop(qid, None)
     # Schema comes from the live database (whatever DATABASE_URL points at),
     # falling back to the static taxi fixture only if introspection fails.
     try:

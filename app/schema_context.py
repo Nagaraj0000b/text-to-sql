@@ -24,6 +24,48 @@ ORDER BY table_name, ordinal_position
 """.strip()
 
 
+def _norm_col(name: str) -> str:
+    """Normalize a column name for join-key comparison: lowercase, no underscores."""
+    return name.lower().replace("_", "")
+
+
+def detect_join_hints(tables: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Detect likely join keys across tables by column-name similarity.
+
+    A hint is produced when a column of one table ends with (or equals) a
+    column name of another table after lowercasing and stripping underscores
+    — e.g. ``trips.pulocationid`` ↔ ``taxi_zones.locationid``. The shared
+    suffix must be at least 4 characters to avoid noise from short names.
+
+    Returns a mapping of table name to up to 6 human-readable hint strings.
+    This is pure string logic over whatever schema was introspected, so it
+    works for any database, not just the taxi fixture.
+    """
+    hints: dict[str, list[str]] = {}
+    for table in tables:
+        seen: set[str] = set()
+        collected: list[str] = []
+        for col in table.get("columns", []):
+            norm_col = _norm_col(col["name"])
+            if len(norm_col) < 4:
+                continue
+            for other in tables:
+                if other["name"] == table["name"]:
+                    continue
+                for ocol in other.get("columns", []):
+                    norm_other = _norm_col(ocol["name"])
+                    if len(norm_other) < 4:
+                        continue
+                    if norm_col == norm_other or norm_col.endswith(norm_other) or norm_other.endswith(norm_col):
+                        hint = f"{table['name']}.{col['name']} joins {other['name']}.{ocol['name']}"
+                        if hint not in seen:
+                            seen.add(hint)
+                            collected.append(hint)
+        if collected:
+            hints[table["name"]] = collected[:6]
+    return hints
+
+
 def build_schema_text(tables: list[dict[str, Any]]) -> str:
     """Render structured table metadata into a compact prompt-ready schema block.
 
@@ -46,6 +88,7 @@ def build_schema_text(tables: list[dict[str, Any]]) -> str:
         return ""
 
     blocks: list[str] = []
+    join_hints = detect_join_hints(tables)
     for table in tables:
         table_name = table["name"]
         columns = table.get("columns", [])
@@ -61,6 +104,8 @@ def build_schema_text(tables: list[dict[str, Any]]) -> str:
 
         if notes:
             lines.append(f"  Notes: {notes}")
+        for hint in join_hints.get(table_name, []):
+            lines.append(f"  Join key: {hint}")
 
         blocks.append("\n".join(lines))
 
