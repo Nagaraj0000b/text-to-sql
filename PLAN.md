@@ -180,9 +180,28 @@ Run: `docker compose up -d` → open `http://<laptop-ip>:8000` from any device o
   - **Target: ≥95% scoring 2–3 before calling v1 "done".**
 - **Manual UAT checklist**: ambiguous question flow, follow-up question, huge query (timeout path), LLM-down path.
 
+### Automated CI — nothing breaks silently
+- **GitHub Actions workflow** (`.github/workflows/ci.yml`) runs on every push/PR:
+  1. Lint + type check (ruff, mypy)
+  2. Unit tests (pytest): validator, ambiguity classifier, session logic, LIMIT injection, SQL allowlist
+  3. Integration tests: spin up PostgreSQL container with 10k-row taxi sample → end-to-end question → SQL → rows (LLM calls mocked with canned responses so CI is free/fast/deterministic)
+  4. Eval smoke: 10-question subset of the 50-question set, mocked LLM — catches prompt/schema regressions
+- **Rule: a phase is only "done" when its tests are green in CI.** Red CI blocks the next phase.
+- **Per-phase test gates** (added to each phase's acceptance criteria):
+  - P0: health endpoint test + docker-compose config test
+  - P1: loader test (row counts, indexes exist) against sample data
+  - P2: SQL-generation tests with mocked LLM (10 canned questions → expected SQL shape)
+  - P3: validator/executor tests (non-SELECT blocked, LIMIT injected, timeout path, auto-heal retry count)
+  - P4: ambiguity classifier tests (clear vs ambiguous labeled set, false-positive gate)
+  - P5: API/SSE tests (session create, message flow, history reload)
+  - P6: full-suite run + eval harness test
+  - P7: 50-question eval run becomes a scheduled/CI job once stable
+
 ---
 
 ## 10. Build Phases (execution order for later)
+
+> Every phase ships with its automated test gate (§9). No phase counts as done until CI is green.
 
 | Phase | Deliverable | Acceptance |
 |-------|-------------|------------|
