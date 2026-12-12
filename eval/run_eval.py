@@ -250,6 +250,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=None, help="only run first N questions")
     args = parser.parse_args(argv)
 
+    # Load repo .env if present (real env vars still take precedence).
+    env_file = REPO_ROOT / ".env"
+    if env_file.exists():
+        try:
+            from dotenv import load_dotenv
+
+            load_dotenv(env_file)
+        except ImportError:
+            pass
+
     if args.reset and CHECKPOINT_PATH.exists():
         CHECKPOINT_PATH.unlink()
 
