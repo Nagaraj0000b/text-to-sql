@@ -1,0 +1,102 @@
+[
+  {
+    "question": "total revenue by vendor in January 2024",
+    "expected_ambiguous": false,
+    "reason": "Metric (total revenue), grouping (vendor), and time range (January 2024) are explicit; no zone filter is required."
+  },
+  {
+    "question": "how many yellow taxi trips happened in Q1 2024?",
+    "expected_ambiguous": false,
+    "reason": "Metric (trip count), taxi type (yellow), and period (Q1 2024) are all clearly stated."
+  },
+  {
+    "question": "top 10 pickup zones by trip count in February 2024",
+    "expected_ambiguous": false,
+    "reason": "Entity (pickup zones), ranking metric (trip count), limit (10), and period (February 2024) are clear."
+  },
+  {
+    "question": "average trip distance and fare amount by payment type in March 2024",
+    "expected_ambiguous": false,
+    "reason": "Metrics (average trip distance and fare amount), grouping (payment type), and period (March 2024) are explicit."
+  },
+  {
+    "question": "daily total fare for trips starting in Manhattan in January 2024",
+    "expected_ambiguous": false,
+    "reason": "Metric (total fare), time bucket (daily), pickup borough filter (Manhattan), and period (January 2024) are clear."
+  },
+  {
+    "question": "what was the average total_amount for airport trips to JFK in April 2024?",
+    "expected_ambiguous": false,
+    "reason": "Metric (average total_amount), dropoff zone (JFK), and time range (April 2024) are unambiguous."
+  },
+  {
+    "question": "monthly trip counts for green vs yellow taxis from January 2024 to June 2024",
+    "expected_ambiguous": false,
+    "reason": "Metric (trip count), time bucket (monthly), comparison groups (green vs yellow), and date range are explicit."
+  },
+  {
+    "question": "which hour of the day had the highest total revenue in May 2024?",
+    "expected_ambiguous": false,
+    "reason": "Grouping (hour of pickup_datetime), metric (total revenue), and period (May 2024) are clear."
+  },
+  {
+    "question": "count trips with more than 4 passengers in Brooklyn during February 2024",
+    "expected_ambiguous": false,
+    "reason": "Metric (trip count), passenger threshold (>4), borough filter (Brooklyn), and period (February 2024) are clear."
+  },
+  {
+    "question": "top 5 dropoff zones by average fare amount in June 2024",
+    "expected_ambiguous": false,
+    "reason": "Entity (dropoff zones), ranking metric (average fare amount), limit (5), and period (June 2024) are all specified."
+  },
+  {
+    "question": "show me the top drivers",
+    "expected_ambiguous": true,
+    "reason": "No driver column exists in the NYC taxi dataset, 'top' has no defined metric, and no time range is given."
+  },
+  {
+    "question": "how did we do last month?",
+    "expected_ambiguous": true,
+    "reason": "Undefined metric ('how did we do') and unanchored relative time range ('last month')."
+  },
+  {
+    "question": "compare the best areas",
+    "expected_ambiguous": true,
+    "reason": "Undefined metric for 'best', unclear whether areas means pickup or dropoff zones/boroughs, and missing time range."
+  },
+  {
+    "question": "what is the average?",
+    "expected_ambiguous": true,
+    "reason": "Missing target metric (fare, total amount, distance, passenger count) and missing time period."
+  },
+  {
+    "question": "show me the busy ones",
+    "expected_ambiguous": true,
+    "reason": "Unclear entity ('ones' could be zones, boroughs, hours, or vendors), undefined metric for 'busy', and no period."
+  },
+  {
+    "question": "is performance getting better?",
+    "expected_ambiguous": true,
+    "reason": "Undefined performance metric (revenue, trip volume, fare per mile) and no comparison periods specified."
+  },
+  {
+    "question": "break down the numbers by location",
+    "expected_ambiguous": true,
+    "reason": "Undefined metric ('the numbers'), unclear pickup vs dropoff and zone vs borough, and no time range."
+  },
+  {
+    "question": "which ones are underperforming recently?",
+    "expected_ambiguous": true,
+    "reason": "Unclear entity ('ones'), undefined metric for 'underperforming', and vague relative timeframe ('recently')."
+  },
+  {
+    "question": "give me a summary of the big trips",
+    "expected_ambiguous": true,
+    "reason": "Undefined meaning of 'big' (high fare, long distance, or many passengers), unclear summary metrics, and no time period."
+  },
+  {
+    "question": "compare the two",
+    "expected_ambiguous": true,
+    "reason": "Completely unspecified entities ('the two'), metric, and time range."
+  }
+]
