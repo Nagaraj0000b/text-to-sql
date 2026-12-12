@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-text2sql}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-text2sql}
+      POSTGRES_DB: ${POSTGRES_DB:-text2sql}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-text2sql} -d ${POSTGRES_DB:-text2sql}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-text2sql}:${POSTGRES_PASSWORD:-text2sql}@db:5432/${POSTGRES_DB:-text2sql}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    restart: unless-stopped
+
+volumes:
+  pgdata:
