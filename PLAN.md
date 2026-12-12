@@ -171,7 +171,13 @@ Run: `docker compose up -d` → open `http://<laptop-ip>:8000` from any device o
 
 - **Unit tests (pytest)**: SQL validator (rejects DELETE/UPDATE/multi-statement, injects LIMIT), ambiguity classifier on ~20 labeled examples, session truncation logic.
 - **Integration test**: small seeded taxi sample (10k rows) in a test container → end-to-end question → SQL → rows.
-- **Eval set**: 25–30 hand-written (natural question → expected SQL characteristics) pairs; run as a script, track pass rate. This is the regression harness for prompt changes.
+- **Eval set**: **50 real questions, hand-written manually** (not generated) covering all query shapes: simple aggregates, time buckets, joins (trips↔zones), top-N, filters, comparisons, follow-up style questions. Each entry: question → expected SQL characteristics → expected result sanity check. Run as a script, track pass rate. This is the regression harness for prompt changes.
+- **Scoring rubric per question (0–3):**
+  - 0 = fail: no SQL, wrong table, or execution error after auto-heal
+  - 1 = runs but wrong SQL semantics (wrong column/join/filter)
+  - 2 = correct SQL, correct result
+  - 3 = correct + efficient (uses indexes, sensible LIMIT, no full scans where avoidable)
+  - **Target: ≥95% scoring 2–3 before calling v1 "done".**
 - **Manual UAT checklist**: ambiguous question flow, follow-up question, huge query (timeout path), LLM-down path.
 
 ---
@@ -187,6 +193,7 @@ Run: `docker compose up -d` → open `http://<laptop-ip>:8000` from any device o
 | **P4** | Ambiguity gate + clarification loop (≤2 rounds) | Labeled ambiguous set classified correctly ≥90%; clear questions trigger ZERO clarification prompts (false-positive rate <10%); flow works E2E |
 | **P5** | Chat UI + SSE + sessions + history | Full browser flow: ask → clarify → SQL → table; follow-ups work |
 | **P6** | Hardening: timeouts, logging, eval script, README | Eval harness runs; docs complete; LAN access verified |
+| **P7** | **50-question verification & improvement loop**: manually write 50 real questions → run all through the app → score each (0–3 rubric) → analyze every failure → fix prompts/few-shots/schema context → re-run | Score report per round; iterate until ≥95% of questions score 2–3; failure log kept in repo (`eval/failures.md`) |
 
 ---
 
