@@ -30,7 +30,7 @@ SELECT
     ROUND(SUM(t.total_amount)::numeric, 2) AS total_revenue
 FROM trips AS t
 JOIN taxi_zones AS z
-  ON t.pickup_location_id = z.location_id
+  ON t.pulocationid = z.locationid
 WHERE t.pickup_datetime >= TIMESTAMP '2024-01-01 00:00:00'
   AND t.pickup_datetime < TIMESTAMP '2024-04-01 00:00:00'
 GROUP BY z.borough
@@ -46,7 +46,7 @@ SELECT
     COUNT(*) AS trip_count
 FROM trips AS t
 JOIN taxi_zones AS z
-  ON t.pickup_location_id = z.location_id
+  ON t.pulocationid = z.locationid
 GROUP BY z.zone, z.borough
 ORDER BY trip_count DESC
 LIMIT 10;
@@ -78,7 +78,7 @@ SELECT
     ROUND(AVG(t.fare_amount)::numeric, 2) AS avg_fare_amount
 FROM trips AS t
 JOIN taxi_zones AS z
-  ON t.pickup_location_id = z.location_id
+  ON t.pulocationid = z.locationid
 WHERE z.zone = 'JFK Airport'
 GROUP BY z.zone
 LIMIT 10;

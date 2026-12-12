@@ -64,21 +64,27 @@ def is_non_healable_error(error: str | BaseException) -> bool:
     return any(pattern in lowered for pattern in _NON_HEALABLE_PATTERNS)
 
 
-def build_heal_prompt(bad_sql: str, pg_error: str) -> str:
+def build_heal_prompt(bad_sql: str, pg_error: str, schema_text: str | None = None) -> str:
     """Build a concise repair prompt containing the failing SQL and exact PG error.
 
     Args:
         bad_sql: The SQL query that failed validation or PostgreSQL execution.
         pg_error: The exact error message returned by PostgreSQL or the validator.
+        schema_text: Optional live schema text so the repair uses exact column names.
 
     Returns:
         A prompt string instructing the LLM to return a single corrected PostgreSQL
         ``SELECT`` query.
     """
+    schema_section = ""
+    if schema_text:
+        schema_section = f"Database schema (use these exact column names):\n{schema_text}\n\n"
     return (
         "The following PostgreSQL query failed. Fix the SQL so it is a valid, "
-        "read-only SELECT query.\n"
+        "read-only SELECT query. Use exact column names from the schema; PostgreSQL "
+        "error hints often name the correct column.\n"
         "Return ONLY the corrected SQL statement with no explanation.\n\n"
+        f"{schema_section}"
         f"Failed SQL:\n{bad_sql}\n\n"
         f"PostgreSQL error:\n{pg_error}\n"
     )
@@ -160,6 +166,7 @@ def heal_loop(
     max_retries: int = DEFAULT_MAX_RETRIES,
     *,
     check_fn: Callable[[str], tuple[bool, str]] | None = None,
+    schema_text: str | None = None,
 ) -> tuple[str, int, str]:
     """Attempt to auto-heal a failed SQL query using the LLM and validator.
 
@@ -208,7 +215,7 @@ def heal_loop(
 
     for attempt in range(1, max_retries + 1):
         attempts = attempt
-        prompt = build_heal_prompt(current_sql, current_error)
+        prompt = build_heal_prompt(current_sql, current_error, schema_text)
 
         try:
             candidate_sql = _invoke_llm(llm, prompt)

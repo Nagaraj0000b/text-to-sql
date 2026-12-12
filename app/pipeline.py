@@ -287,6 +287,7 @@ async def process_message(
                 validation.reason,
                 active_llm,
                 DEFAULT_MAX_RETRIES,
+                schema_text=effective_schema,
             )
             if heal_err:
                 yield {
@@ -352,6 +353,7 @@ async def process_message(
                 active_llm,
                 DEFAULT_MAX_RETRIES,
                 check_fn=_try_execute,
+                schema_text=effective_schema,
             )
             if last_err or healed_result is None:
                 yield {

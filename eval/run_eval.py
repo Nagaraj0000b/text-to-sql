@@ -161,7 +161,7 @@ def run_one(
         except (SqlExecError, SqlTimeout, DbUnavailable) as exc:
             if isinstance(exc, (SqlTimeout, DbUnavailable)):
                 raise
-            healed_sql, attempts, _ = heal_loop(final_sql, exc, llm)
+            healed_sql, attempts, _ = heal_loop(final_sql, exc, llm, schema_text=schema_text)
             heal_attempts = attempts
             retry = validate_sql(healed_sql)
             if retry.ok:
