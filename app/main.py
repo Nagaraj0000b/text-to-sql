@@ -16,6 +16,7 @@ import asyncio
 import json
 import logging
 import socket
+import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -28,7 +29,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.config import get_settings
 from app.pipeline import process_message
-from app.sessions import create_session, get_session
+from app.schema_context import introspect
+from app.sessions import create_session, get_session, list_sessions
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +119,45 @@ def create_session_endpoint() -> dict[str, str]:
     """Create a new chat session and return its ``session_id``."""
     session = create_session()
     return {"session_id": session.id}
+
+
+@app.get("/api/sessions")
+def list_sessions_endpoint() -> dict[str, Any]:
+    """Return all chat sessions (newest first) for the sidebar history list."""
+    return {"sessions": list_sessions()}
+
+
+# Short-lived cache for live schema introspection (the sidebar browser hits
+# this on every open; introspecting information_schema takes ~1s on a large DB).
+_SCHEMA_CACHE_TTL_S = 60
+_schema_cache: tuple[float, list[dict[str, Any]]] | None = None
+
+
+@app.get("/api/schema")
+def schema_endpoint(refresh: bool = False) -> dict[str, Any]:
+    """Return the live database schema: tables with their columns and types.
+
+    Introspects whatever database ``DATABASE_URL`` points at (DB-agnostic by
+    design). Results are cached for 60 seconds; pass ``?refresh=true`` to
+    bypass the cache.
+    """
+    global _schema_cache
+    settings = get_settings()
+    now = time.monotonic()
+    if (
+        not refresh
+        and _schema_cache is not None
+        and now - _schema_cache[0] < _SCHEMA_CACHE_TTL_S
+    ):
+        tables = _schema_cache[1]
+    else:
+        try:
+            tables = introspect(settings.DATABASE_URL)
+        except Exception:
+            logger.exception("Schema introspection failed for /api/schema")
+            tables = []
+        _schema_cache = (now, tables)
+    return {"tables": tables}
 
 
 @app.get("/api/sessions/{session_id}/history")

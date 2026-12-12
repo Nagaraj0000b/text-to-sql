@@ -219,6 +219,44 @@ def get_session(
     )
 
 
+def list_sessions(*, db_path: Path | str | None = None) -> list[dict[str, Any]]:
+    """List all sessions, newest first, with a display title and message count.
+
+    Args:
+        db_path: Optional SQLite database path override.
+
+    Returns:
+        One dict per session: ``id``, ``created_at``, ``title`` (first user
+        message truncated to 80 chars, or ``"New chat"`` when the session is
+        still empty), and ``message_count``.
+    """
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT
+                s.id,
+                s.created_at,
+                (SELECT m.content FROM messages m
+                  WHERE m.session_id = s.id AND m.role = 'user'
+                  ORDER BY m.id LIMIT 1) AS title,
+                (SELECT COUNT(*) FROM messages m WHERE m.session_id = s.id)
+                  AS message_count
+            FROM sessions s
+            ORDER BY s.created_at DESC, s.id DESC
+            """
+        ).fetchall()
+
+    return [
+        {
+            "id": row["id"],
+            "created_at": row["created_at"],
+            "title": (row["title"] or "New chat")[:80],
+            "message_count": int(row["message_count"]),
+        }
+        for row in rows
+    ]
+
+
 def append_message(
     session_id: str,
     role: str,
