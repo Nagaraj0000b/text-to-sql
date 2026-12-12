@@ -115,6 +115,7 @@ Dockerfile
 1. Load session history (last N turns, truncated to fit context).
 2. **Ambiguity gate**: LLM classifies `{clear | ambiguous}` + identifies the missing dimension (time range? zone? metric?).
 3. If ambiguous and rounds < 2 → emit clarification question, wait for reply. If rounds = 2 → proceed with explicit assumptions listed in the answer.
+   **Hard rule — no unnecessary questions:** the classifier only flags ambiguity when it actually blocks a correct answer (missing time range, undefined metric, unclear entity/grouping). Clear, self-contained questions go straight to SQL generation — zero clarification prompts for them. Default bias is "clear"; when in doubt, answer with stated assumptions instead of asking.
 4. **Generate SQL**: system prompt = compact schema + dialect rules + few-shot examples; user turn = question (+ resolved clarifications + history).
 5. **Validate**: sqlglot parse (postgres dialect) → reject non-SELECT/multi-statement → inject/verify `LIMIT 1000` → `EXPLAIN (FORMAT JSON)` dry-run against live DB.
 6. **Execute**: read-only role, `statement_timeout = 30s`, fetch ≤1000 rows.
@@ -183,7 +184,7 @@ Run: `docker compose up -d` → open `http://<laptop-ip>:8000` from any device o
 | **P1** | Taxi data loader + PostgreSQL schema + zones table | 12M+ rows loaded, indexes in place, sample joins work |
 | **P2** | LLM client + schema context + SQL generation (no UI, script mode) | 10/10 hand-written questions produce valid, executable SQL |
 | **P3** | Validator + executor + auto-heal loop | Bad SQL self-corrects ≥80% of time; non-SELECT always blocked |
-| **P4** | Ambiguity gate + clarification loop (≤2 rounds) | Labeled ambiguous set classified correctly ≥90%; flow works E2E |
+| **P4** | Ambiguity gate + clarification loop (≤2 rounds) | Labeled ambiguous set classified correctly ≥90%; clear questions trigger ZERO clarification prompts (false-positive rate <10%); flow works E2E |
 | **P5** | Chat UI + SSE + sessions + history | Full browser flow: ask → clarify → SQL → table; follow-ups work |
 | **P6** | Hardening: timeouts, logging, eval script, README | Eval harness runs; docs complete; LAN access verified |
 
